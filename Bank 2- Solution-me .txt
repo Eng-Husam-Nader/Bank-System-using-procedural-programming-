@@ -1,0 +1,727 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <iomanip>
+using namespace std;
+const string ClientsFileName = "Clients.txt";
+
+enum enMainMenuOptions {
+    ShowClientList = 1, AddNewClient = 2, DeleteClient = 3,
+    UpdateClientInfo = 4, FindClient = 5, Transactions = 6, Exit = 7};
+
+enum enTransactionsMenuOptions{
+    Deposit = 1, Withdraw = 2, TotalBalance = 3,
+    MainMenu = 4};
+
+void ShowMainMenu();
+
+void ShowTransacationsScreen();
+
+void GoBackToMTransactionsMenu();
+
+struct sClient {
+    string AccountNumber;
+    string PinCode;
+    string Name;
+    string Phone;
+    double AccountBalance;
+    bool MarkForDelete = false;
+};
+
+vector<string> SplitString(string S1, string Delim)
+{
+    vector<string> vString;
+    short pos = 0;
+    string sWord;
+
+    while ((pos = S1.find(Delim)) != std::string::npos) {
+        sWord = S1.substr(0, pos);
+        if (sWord != "") {
+            vString.push_back(sWord);
+        }
+        S1.erase(0, pos + Delim.length());
+    }
+
+    if (S1 != "") {
+        vString.push_back(S1); // Add the last word
+    }
+
+    return vString;
+}
+
+sClient ConvertLinetoRecord(string Line, string Seperator = "#//#")
+{
+    sClient Client;
+    vector<string> vClientData = SplitString(Line, Seperator);
+
+    Client.AccountNumber = vClientData[0];
+    Client.PinCode = vClientData[1];
+    Client.Name = vClientData[2];
+    Client.Phone = vClientData[3];
+    Client.AccountBalance = stod(vClientData[4]); // Convert to double
+
+    return Client;
+}
+
+vector<sClient> LoadClientsDataFromFile(string FileName)
+{
+    vector<sClient> vClients;
+    fstream MyFile;
+
+    MyFile.open(FileName, ios::in); // Read mode
+
+    if (MyFile.is_open())
+    {
+        string Line;
+        sClient Client;
+
+        while (getline(MyFile, Line))
+        {
+            Client = ConvertLinetoRecord(Line);
+            vClients.push_back(Client);
+        }
+
+        MyFile.close();
+    }
+
+    return vClients;
+}
+
+void PrintClientRecord(sClient Client)
+{
+    cout << "| " << setw(15) << left << Client.AccountNumber;
+    cout << "| " << setw(10) << left << Client.PinCode;
+    cout << "| " << setw(40) << left << Client.Name;
+    cout << "| " << setw(12) << left << Client.Phone;
+    cout << "| " << setw(12) << left << Client.AccountBalance;
+}
+
+void PrintClientRecordModified(sClient Client)
+{
+    cout << "| " << setw(15) << left << Client.AccountNumber;
+    cout << "| " << setw(40) << left << Client.Name;
+    cout << "| " << setw(12) << left << Client.AccountBalance;
+}
+
+short ReadMainMenuOption()
+{
+    short Number = 0;
+    do {
+        cout << "What do you want to do? [1 to 7]?\n";
+        cin >> Number;
+
+    } while (Number < 1 || Number > 7);
+    return Number;
+}
+
+short ReadMainTransactionsMenuOption()
+{
+    short Number = 0;
+    do {
+        cout << "What do you want to do? [1 to 4]?\n";
+        cin >> Number;
+
+    } while (Number < 1 || Number > 4);
+    return Number;
+}
+
+void  ShowCLientsScreen()
+{
+    vector<sClient> vClients = LoadClientsDataFromFile(ClientsFileName);
+    cout << "\n\t\t\t\t\tClient List (" << vClients.size() << ") Client(s).";
+    cout << "\n_______________________________________________________";
+    cout << "_________________________________________\n" << endl;
+
+    cout << "| " << left << setw(15) << "Account Number";
+    cout << "| " << left << setw(10) << "Pin Code";
+    cout << "| " << left << setw(40) << "Client Name";
+    cout << "| " << left << setw(12) << "Phone";
+    cout << "| " << left << setw(12) << "Balance";
+
+    cout << "\n_______________________________________________________";
+    cout << "_________________________________________\n" << endl;
+
+    for (sClient Client : vClients) {
+        PrintClientRecord(Client);
+        cout << endl;
+    }
+
+    cout << "\n_______________________________________________________";
+    cout << "_________________________________________\n" << endl;
+}
+
+sClient ReadNewClient()
+{
+    sClient Client;
+
+    cout << "Enter Account Number? ";
+    getline(cin >> ws, Client.AccountNumber); // Clears leading whitespace
+
+    cout << "Enter PinCode? ";
+    getline(cin, Client.PinCode);
+
+    cout << "Enter Name? ";
+    getline(cin, Client.Name);
+
+    cout << "Enter Phone? ";
+    getline(cin, Client.Phone);
+
+    cout << "Enter AccountBalance? ";
+    cin >> Client.AccountBalance;
+
+    return Client;
+}
+
+string ConvertRecordToLine(sClient Client, string Seperator = "#//#")
+{
+    string stClientRecord = "";
+
+    stClientRecord += Client.AccountNumber + Seperator;
+    stClientRecord += Client.PinCode + Seperator;
+    stClientRecord += Client.Name + Seperator;
+    stClientRecord += Client.Phone + Seperator;
+    stClientRecord += to_string(Client.AccountBalance);
+
+    return stClientRecord;
+}
+
+void AddDataLineToFile(string FileName, string stDataLine)
+{
+    fstream MyFile;
+    MyFile.open(FileName, ios::out | ios::app);
+
+    if (MyFile.is_open())
+    {
+        MyFile << stDataLine << endl;
+        MyFile.close();
+    }
+}
+
+void AddNewClientt()
+{
+    sClient Client = ReadNewClient();
+    AddDataLineToFile(ClientsFileName, ConvertRecordToLine(Client));
+}
+
+void AddNewCLientsScreen()
+{
+    char AddMore = 'Y';
+
+    do {
+        cout << "Adding New Client:\n\n";
+        AddNewClientt();
+
+        cout << "\nClient Added Successfully, do you want to add more clients? Y/N? ";
+        cin >> AddMore;
+
+    } while (toupper(AddMore) == 'Y');
+}
+
+void PrintClientCard(sClient Client) {
+    cout << "\nThe following are the client details:\n";
+    cout << "\nAccount Number   : " << Client.AccountNumber;
+    cout << "\nPin Code         : " << Client.PinCode;
+    cout << "\nName             : " << Client.Name;
+    cout << "\nPhone            : " << Client.Phone;
+    cout << "\nAccount Balance  : " << fixed << setprecision(2) << Client.AccountBalance;
+    cout << endl;
+}
+
+bool FindClientByAccountNumber(string AccountNumber, vector<sClient> vClients, sClient& Client) {
+    for (sClient C : vClients)
+    {
+        if (C.AccountNumber == AccountNumber)
+        {
+            Client = C;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool MarkClientForDeleteByAccountNumber(string AccountNumber, vector<sClient>& vClients) {
+    for (sClient& C : vClients) {
+        if (C.AccountNumber == AccountNumber) {
+            C.MarkForDelete = true;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool AddDepositAmountToBalance(string AccountNumber, float Deposit, vector<sClient>& vClients)
+{
+    for (sClient& C : vClients)
+    {
+        if (C.AccountNumber == AccountNumber)
+        {
+            C.AccountBalance += Deposit;
+            return true; // Successfully updated
+        }
+    }
+    return false; // Account not found
+}
+
+bool WithdrawAmountToBalance(string AccountNumber, float Withdraw, vector<sClient>& vClients)
+{
+    for (sClient& C : vClients)
+    {
+        if (C.AccountNumber == AccountNumber)
+        {
+            C.AccountBalance -= Withdraw;
+            return true; // Successfully updated
+        }
+    }
+    return false; // Account not found
+}
+
+vector<sClient> SaveClientsDataToFile(string FileName, vector<sClient> &vClients) 
+{
+    fstream MyFile;
+    MyFile.open(FileName, ios::out);
+    string DataLine;
+
+    if (MyFile.is_open()) {
+        for (sClient C : vClients) {
+            if (!C.MarkForDelete) {
+                DataLine = ConvertRecordToLine(C);
+                MyFile << DataLine << endl;
+            }
+        }
+
+        MyFile.close();
+    }
+
+    return vClients;
+}
+
+void SaveClientsDataToFile(string FileName, const vector<sClient>& vClients)
+{
+    fstream MyFile(FileName, ios::out);
+    if (MyFile.is_open())
+    {
+        for (const sClient& C : vClients)
+            MyFile << ConvertRecordToLine(C) << endl;
+        MyFile.close();
+    }
+}
+
+string ReadClientAccountNumber() 
+{
+    string AccountNumber = "";
+    cout << "\nPlease enter Account Number: ";
+    cin >> AccountNumber;
+    return AccountNumber;
+}
+
+void DeleteCLientsScreen()
+{
+    vector<sClient> vClients = LoadClientsDataFromFile(ClientsFileName);
+    string AccountNumber = ReadClientAccountNumber();
+    
+        sClient Client;
+        char Answer = 'n';
+
+        if (FindClientByAccountNumber(AccountNumber, vClients, Client))
+        {
+            PrintClientCard(Client);
+
+            cout << "\n\nAre you sure you want to delete this client? y/n ? ";
+            cin >> Answer;
+
+            if (Answer == 'y' || Answer == 'Y')
+            {
+                MarkClientForDeleteByAccountNumber(AccountNumber, vClients);
+                SaveClientsDataToFile(ClientsFileName, vClients);
+                vClients = LoadClientsDataFromFile(ClientsFileName); // Refresh
+                
+                cout << "\n\nClient Deleted Successfully.\n";
+
+            }
+
+            else {
+                cout << "\nClient with Account Number (" << AccountNumber << ") is Not Found!\n";
+            }
+        }
+    
+}
+
+void ShowDepositScreen()
+{
+    cout << "\n\n--------------------------------\n\n ";
+    cout << "Deposit Screen";
+    cout << "\n\n--------------------------------\n\n ";
+
+    vector<sClient> vClients = LoadClientsDataFromFile(ClientsFileName);
+    string AccountNumber = ReadClientAccountNumber();
+
+    sClient Client;
+    char Answer = 'n';
+    float Deposit = 0;
+
+    if (FindClientByAccountNumber(AccountNumber, vClients, Client))
+    {
+        PrintClientCard(Client);
+
+        do {
+            cout << "\n\nPlease enter deposit amount? ";
+            cin >> Deposit;
+        } while (Deposit < 0);
+
+        cout << "\n\nAre you sure you want to perform this transaction? y/n ? ";
+        cin >> Answer;
+
+        if (Answer == 'y' || Answer == 'Y')
+        {
+            if (AddDepositAmountToBalance(AccountNumber, Deposit, vClients))
+            {
+                SaveClientsDataToFile(ClientsFileName, vClients);
+
+                // refresh Client to show new balance
+                FindClientByAccountNumber(AccountNumber, vClients, Client);
+
+                cout << "\n\nAmount Deposited Successfully.\n";
+                cout << "\nNew Balance: " << fixed << setprecision(2)
+                    << Client.AccountBalance << endl;
+            }
+            else
+            {
+                cout << "\nError: Could not find account to update.\n";
+            }
+        }
+    }
+    else
+    {
+        cout << "\nClient with Account Number (" << AccountNumber << ") does not exist!\n";
+    }
+}
+
+void ShowWithdrawScreen()
+{
+    cout << "\n\n--------------------------------\n\n ";
+    cout << "Withdraw Screen";
+    cout << "\n\n--------------------------------\n\n ";
+
+    vector<sClient> vClients = LoadClientsDataFromFile(ClientsFileName);
+    string AccountNumber = ReadClientAccountNumber();
+
+    sClient Client;
+    char Answer = 'n';
+    float Withdraw = 0;
+
+    if (FindClientByAccountNumber(AccountNumber, vClients, Client))
+    {
+        PrintClientCard(Client);
+
+        do {
+            cout << "\n\nPlease enter withdraw amount? ";
+            cin >> Withdraw;
+                       
+            if (Withdraw > Client.AccountBalance)
+            {
+                cout << "\nAmount exceeds available balance. You can withdraw up to: "
+                  << Client.AccountBalance;
+            }
+
+        } while (Withdraw < 0 || Withdraw > Client.AccountBalance);
+
+
+        cout << "\n\nAre you sure you want to perform this transaction? y/n ? ";
+        cin >> Answer;
+
+        if (Answer == 'y' || Answer == 'Y')
+        {
+            if (WithdrawAmountToBalance(AccountNumber, Withdraw, vClients))
+            {
+                SaveClientsDataToFile(ClientsFileName, vClients);
+               
+                // refresh Client to show new balance
+                FindClientByAccountNumber(AccountNumber, vClients, Client);
+
+                cout << "\n\nAmount Withdrawn Successfully.\n";
+                cout << "\nNew Balance: " << fixed << setprecision(2)
+                    << Client.AccountBalance << endl;
+            }
+            else
+            {
+                cout << "\nError: Could not find account to update.\n";
+            }
+        }
+    }
+    else
+    {
+        cout << "\nClient with Account Number (" << AccountNumber << ") does not exist!\n";
+    }
+}
+
+void TotalBalances()
+{
+    vector<sClient> vClients = LoadClientsDataFromFile(ClientsFileName);
+    double TotalBalances = 0;
+
+    cout << "\n\t\t\t\t\tBalance List (" << vClients.size() << ") Client(s).";
+    cout << "\n_______________________________________________________";
+    cout << "_________________________________________\n" << endl;
+
+    cout << "| " << left << setw(15) << "Account Number";
+    cout << "| " << left << setw(40) << "Client Name";
+    cout << "| " << left << setw(12) << "Balance";
+
+    cout << "\n_______________________________________________________";
+    cout << "_________________________________________\n" << endl;
+
+    for (sClient Client : vClients) {
+        PrintClientRecordModified(Client);
+        cout << endl;
+        // accumulate total balance
+        TotalBalances += Client.AccountBalance;
+    }
+
+    cout << "\n_______________________________________________________";
+   
+    cout << "\n\nTotal Balances = " << TotalBalances << endl;
+}
+
+sClient ChangeClientRecord(string AccountNumber)
+{
+    sClient Client;
+    Client.AccountNumber = AccountNumber;
+
+    cout << "\n\nEnter PinCode? ";
+    getline(cin >> ws, Client.PinCode);
+
+    cout << "Enter Name? ";
+    getline(cin, Client.Name);
+
+    cout << "Enter Phone? ";
+    getline(cin, Client.Phone);
+
+    cout << "Enter AccountBalance? ";
+    cin >> Client.AccountBalance;
+
+    return Client;
+}
+
+void PerformTransactionsMenuOption(enTransactionsMenuOptions TransactionsMenuOptions)
+{
+    switch (TransactionsMenuOptions)
+    {
+    case enTransactionsMenuOptions::Deposit:
+    {
+        system("cls");
+        ShowDepositScreen();
+        GoBackToMTransactionsMenu();
+        break;
+    }
+    case enTransactionsMenuOptions::Withdraw:
+    {
+        system("cls");
+        ShowWithdrawScreen();
+        GoBackToMTransactionsMenu();
+        break;
+    }
+    case enTransactionsMenuOptions::TotalBalance:
+    {
+        system("cls");
+        TotalBalances();
+        GoBackToMTransactionsMenu();
+        break;
+    }
+    case enTransactionsMenuOptions::MainMenu:
+    {
+        system("cls");
+        ShowMainMenu();
+        break;
+    }
+    }
+}
+
+vector<sClient> SaveCleintsDataToFile(string FileName, vector<sClient> vClients) {
+    fstream MyFile;
+    MyFile.open(FileName, ios::out);
+
+    string DataLine;
+
+    if (MyFile.is_open()) {
+        for (sClient C : vClients) {
+            if (!C.MarkForDelete) {
+                DataLine = ConvertRecordToLine(C);
+                MyFile << DataLine << endl;
+            }
+        }
+        MyFile.close();
+    }
+
+    return vClients;
+}
+
+void UpdateCLientScreen()
+{
+    vector<sClient> vClients = LoadClientsDataFromFile(ClientsFileName);
+    string AccountNumber = ReadClientAccountNumber();
+
+    sClient Client;
+    char Answer = 'n';
+
+    if (FindClientByAccountNumber(AccountNumber, vClients, Client))
+    {
+        PrintClientCard(Client);
+
+        cout << "\n\nAre you sure you want to update this client? y/n ? ";
+        cin >> Answer;
+
+        if (Answer == 'y' || Answer == 'Y') {
+            for (sClient& C : vClients) 
+            {
+                if (C.AccountNumber == AccountNumber)
+                {
+                    C = ChangeClientRecord(AccountNumber);
+                    break;
+                }
+            }
+
+            SaveCleintsDataToFile(ClientsFileName, vClients);
+            cout << "\n\nClient Updated Successfully.";
+            
+        }
+    }
+    else {
+        cout << "\nClient with Account Number (" << AccountNumber << ") is Not Found!";
+       
+    }
+        
+}
+
+void  FindCLientScreen()
+{
+    vector<sClient> vClients = LoadClientsDataFromFile(ClientsFileName);
+    string AccountNumber;
+    cout << "\nPlease enter Account Number?";
+    getline(cin >> ws, AccountNumber);
+
+    for (sClient& Client : vClients)
+    {
+        if (Client.AccountNumber == AccountNumber)
+        {
+            PrintClientRecord(Client);
+            return;
+        }
+    }
+    cout << "\nClient with Account Number (" << AccountNumber << ") Not Found!";
+
+}
+
+void ShowEndScreen()
+{
+    cout << "\n----------------------------------------\n";
+    cout << "\tProgram Ends :)-";
+    cout << "\n----------------------------------------\n";
+}
+
+void GoBackToMainMenu()
+{
+    cout << "\n\nPress any key to go back to Main Menu...";
+    system("pause>0");
+    ShowMainMenu();
+}
+
+void GoBackToMTransactionsMenu()
+{
+    cout << "\n\nPress any key to go back to Transactions Menu...";
+    system("pause>0");
+    ShowTransacationsScreen();
+}
+
+void ShowTransacationsScreen()
+{
+    system("cls");
+    cout << "====================================\n";
+    cout << "\t\tTransactions Menue Screen\n";
+    cout << "====================================\n";
+    cout << "\t[1] Deposit.\n";
+    cout << "\t[2] Withdraw.\n";
+    cout << "\t[3] Total Balance.\n";
+    cout << "\t[4] Main Menu.\n";
+    cout << "====================================\n";
+    PerformTransactionsMenuOption((enTransactionsMenuOptions)ReadMainTransactionsMenuOption());
+}
+
+void PerformMainMenuOption(enMainMenuOptions MainMenuOptions)
+{
+   switch (MainMenuOptions)
+    {
+    case enMainMenuOptions::ShowClientList:
+    {
+        system("cls");
+        ShowCLientsScreen();
+        GoBackToMainMenu();
+        break;
+    }
+    case enMainMenuOptions::AddNewClient:
+    {
+        system("cls");
+        AddNewCLientsScreen();
+        GoBackToMainMenu();
+        break;
+    }
+    case enMainMenuOptions::DeleteClient:
+    {
+        system("cls");
+        DeleteCLientsScreen();
+        GoBackToMainMenu();
+        break;
+    }
+    case enMainMenuOptions::UpdateClientInfo:
+    {
+        system("cls");
+       UpdateCLientScreen();
+        GoBackToMainMenu();
+        break;
+    }
+    case enMainMenuOptions::FindClient:
+    {
+        system("cls");
+        FindCLientScreen();
+        GoBackToMainMenu();
+        break;
+    }
+    case enMainMenuOptions::Transactions:
+    {
+        system("cls");
+        ShowTransacationsScreen();
+        GoBackToMainMenu();
+        break;
+    }
+    case enMainMenuOptions::Exit:
+    {
+        system("cls");
+        ShowEndScreen();
+        GoBackToMainMenu();
+        break;
+    }
+   }
+}
+
+void ShowMainMenu()
+{
+    system("cls");
+    cout << "====================================\n";
+    cout << "\t\tMain Menue Screen\n";
+    cout << "====================================\n";
+    cout << "\t[1] Show Client List.\n";
+    cout << "\t[2] Add New Client.\n";
+    cout << "\t[3] Delete Client.\n";
+    cout << "\t[4] Update Client Info.\n";
+    cout << "\t[5] Find Client.\n";
+    cout << "\t[6] Transacations.\n";
+    cout << "\t[7] Exit.\n";
+    cout << "====================================\n";
+    PerformMainMenuOption((enMainMenuOptions)ReadMainMenuOption());
+}
+
+int main() {
+    ShowMainMenu();
+    system("pause>0");
+    return 0;
+}
